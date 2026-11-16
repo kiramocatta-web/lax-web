@@ -18,7 +18,7 @@ const PRICE_BY_DURATION_CENTS: Record<number, number> = {
   120: 2500,
 };
 
-const STRIPE_PROMO_CODES = ["SPA", "VOLLEYBALL", "AF", "RUSH", "FINE", "RHI"];
+const STRIPE_PROMO_CODES = ["AF", "RUSH"];
 
 function minutesToTimeString(startMinute: number) {
   const hh = String(Math.floor(startMinute / 60)).padStart(2, "0");
@@ -35,12 +35,8 @@ function getBookingStartDateTime(bookingDate: string, startTime: string) {
 }
 
 function getPromoIdForCode(code: string) {
-  if (code === "SPA") return process.env.STRIPE_PROMO_SPA_ID;
-  if (code === "VOLLEYBALL") return process.env.STRIPE_PROMO_VOLLEYBALL_ID;
   if (code === "AF") return process.env.STRIPE_PROMO_AF_ID;
   if (code === "RUSH") return process.env.STRIPE_PROMO_RUSH_ID;
-  if (code === "FINE") return process.env.STRIPE_PROMO_FINE_ID;
-  if (code === "RHI") return process.env.STRIPE_PROMO_RHI_ID;
   return null;
 }
 
@@ -171,7 +167,7 @@ export async function POST(req: Request) {
     let affiliate_user_id: string | null = null;
     let discounts: Stripe.Checkout.SessionCreateParams.Discount[] | undefined;
 
-    if (discount_code) {
+    if (discount_code && discount_code !== "MUSCLE MOMMIES") {
   const isStripePromoCode = STRIPE_PROMO_CODES.includes(discount_code);
 
   if (isStripePromoCode) {
@@ -186,9 +182,9 @@ export async function POST(req: Request) {
 
     // Stripe promo codes only discount 90-minute and 120-minute bookings.
     // On a 60-minute booking, the code remains valid but no discount is applied.
-    if (duration_minutes > 60) {
-      discounts = [{ promotion_code: promotionCodeId }];
-    }
+    if (discount_code === "MUSCLE MOMMIES" || duration_minutes > 60) {
+  discounts = [{ promotion_code: promotionCodeId }];
+}
   } else {
     const { data: affiliate, error: affiliateErr } = await supabase
       .from("profiles")
@@ -219,8 +215,11 @@ export async function POST(req: Request) {
 
 let finalUnitAmount = unitAmount;
 
-// Affiliate $5 discount only applies to 90-minute and 120-minute bookings.
-// 60-minute bookings always remain $15 per person.
+if (discount_code === "MUSCLE MOMMIES") {
+  finalUnitAmount = unitAmount - 500;
+}
+
+// Affiliate discounts: $5 off for 90 and 120 minutes only.
 if (affiliate_user_id && duration_minutes > 60) {
   finalUnitAmount = Math.max(unitAmount - 500, 1500);
 }
