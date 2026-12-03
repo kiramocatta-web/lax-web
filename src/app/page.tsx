@@ -166,7 +166,7 @@ export default function HomePage() {
                 </a>
 
                 <a
-                  href="sms:+61436474768"
+                  href="sms:+61488776576"
                   className="flex-1 rounded-full border border-white/20 bg-white/5 px-4 py-3 text-center text-sm font-medium text-white/85 transition hover:bg-white hover:text-black"
                 >
                   Text Us
