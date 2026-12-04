@@ -320,10 +320,14 @@ const isRecurringWeekly =
         error: packageCreditError,
       } = await supabase
         .from("package_credits")
-        .select("id,remaining_sessions")
-        .eq("user_id", user.id)
-        .eq("status", "active")
-        .gt("remaining_sessions", 0)
+.select("id,remaining_sessions,expires_at")
+.eq("user_id", user.id)
+.eq("status", "active")
+.in("plan", ["pack5", "pack10"])
+.gt("remaining_sessions", 0)
+.or(
+  `expires_at.is.null,expires_at.gt.${requestedBookingStart.toISOString()}`
+)
         .order("purchased_at", {
           ascending: true,
         })
