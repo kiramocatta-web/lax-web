@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useEffect } from "react";
@@ -31,7 +32,7 @@ export default function MembersGatePage() {
         return;
       }
 
-      // 2) Load profile (admin + role + membership status)
+      // 2) Load profile
       const { data: profile, error } = await supabase
         .from("profiles")
         .select("id,is_admin,role,membership_status,membership_expires_at")
@@ -44,31 +45,80 @@ export default function MembersGatePage() {
       }
 
       const role = String(profile.role ?? "").toLowerCase();
+      const status = String(
+        profile.membership_status ?? ""
+      ).toLowerCase();
 
-      // ✅ Admin bypass
+      const now = Date.now();
+
+      // 3) Admin bypass
       if (profile.is_admin) {
         router.replace("/book");
         return;
       }
 
-      // ✅ Affiliate bypass
+      // 4) Affiliate bypass
       if (role === "affiliate") {
         router.replace("/book");
         return;
       }
 
-      // 3) Membership rules (members only)
-      const isActive = profile.membership_status === "active";
+      // 5) Check membership eligibility
+      const expiry = profile.membership_expires_at
+        ? new Date(profile.membership_expires_at).getTime()
+        : null;
 
-      const notExpired =
-        !profile.membership_expires_at ||
-        new Date(profile.membership_expires_at).getTime() > Date.now();
+      const notExpired = expiry === null || expiry > now;
+      const hasFutureExpiry = expiry !== null && expiry > now;
 
-      if (isActive && notExpired) {
+      const hasValidMembership =
+        (
+          ["active", "trialing", "cancellation_requested"].includes(status)
+          && notExpired
+        ) ||
+        (
+          ["cancelled", "canceled", "pass7"].includes(status)
+          && hasFutureExpiry
+        );
+
+      if (hasValidMembership) {
         router.replace("/book");
         return;
       }
 
+      // 6) Check package credits
+      const { data: packages, error: packageError } = await supabase
+        .from("package_credits")
+        .select("id,plan,remaining_sessions,status,expires_at")
+        .eq("user_id", session.user.id)
+        .eq("status", "active")
+        .in("plan", ["pack5", "pack10"])
+        .gt("remaining_sessions", 0);
+
+      if (packageError) {
+        console.error("Error checking package credits:", packageError);
+      }
+
+      const hasValidPackage =
+        !packageError &&
+        (packages ?? []).some((pkg) => {
+          const packageNotExpired =
+            !pkg.expires_at ||
+            new Date(pkg.expires_at).getTime() > now;
+
+          return (
+            pkg.remaining_sessions > 0 &&
+            packageNotExpired
+          );
+        });
+
+      // 7) Allow package holders to book
+      if (hasValidPackage) {
+        router.replace("/book");
+        return;
+      }
+
+      // 8) No eligible membership or package
       router.replace("/pricing-membership-and-packages");
     })();
   }, [router]);
