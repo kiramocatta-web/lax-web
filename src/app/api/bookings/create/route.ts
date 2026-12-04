@@ -154,7 +154,7 @@ export async function POST(req: Request) {
    const { data: profile, error: profileError } = await supabase
   .from("profiles")
   .select(
-    "role,phone,full_name,membership_plan,membership_status,membership_expires_at,membership_paused_until"
+    "is_admin,role,phone,full_name,membership_plan,membership_status,membership_expires_at,membership_paused_until"
   )
   .eq("id", user.id)
   .single();
@@ -275,7 +275,7 @@ const isRecurringWeekly =
       );
     }
 
-    if (role !== "affiliate") {
+    if (role !== "affiliate" && !profile.is_admin) {
       const pausedUntil =
         profile.membership_paused_until ?? null;
 
@@ -398,8 +398,9 @@ const isRecurringWeekly =
        * that starts at or after their access expiry.
        */
       if (
-        isFixedDurationPlan &&
-        membershipExpiresAt
+        hasTimedMembershipAccess &&
+  isFixedDurationPlan &&
+  membershipExpiresAt
       ) {
         const expiryTimestamp =
           new Date(membershipExpiresAt).getTime();
@@ -428,7 +429,8 @@ const isRecurringWeekly =
        */
       if (
         !rescheduleBookingId &&
-        hasPackageCredit
+  !hasTimedMembershipAccess &&
+  hasPackageCredit
       ) {
         packageCreditId =
           activePackageCredit?.id ?? null;
