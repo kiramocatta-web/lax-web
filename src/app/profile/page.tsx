@@ -569,61 +569,100 @@ setPackageCredits((credits as PackageCreditRow[]) ?? []);
   const isAffiliate = role === "affiliate";
 
   const membershipPlan = String(profile?.membership_plan ?? "").toLowerCase();
+  const membershipStatusValue = String(profile?.membership_status ?? "").toLowerCase();
+  const now = Date.now();
+  const membershipExpiry = profile?.membership_expires_at ?? null;
+  const hasFutureExpiry =
+    !!membershipExpiry && new Date(membershipExpiry).getTime() > now;
+  const membershipExpired =
+    !!membershipExpiry && new Date(membershipExpiry).getTime() <= now;
+  const isPaused =
+    !!profile?.membership_paused_until &&
+    new Date(profile.membership_paused_until).getTime() > now;
 
-const hasMembership =
-  !!profile?.membership_plan &&
-  ["weekly", "pass7", "monthly"].includes(membershipPlan);
+  const isWeekly = ["weekly", "secret_weekly_15"].includes(membershipPlan);
+  const isPass7 = membershipPlan === "pass7";
+  const isMonthly = ["monthly", "gift_monthly"].includes(membershipPlan);
+  const isGiftWeekly = membershipPlan === "gift_weekly";
+  const isFixedDurationPlan = isPass7 || isMonthly || isGiftWeekly;
+  const hasTimedPlan = isWeekly || isFixedDurationPlan;
 
-  const isMember = !isAffiliate && hasMembership;
+  const activeStatus = ["active", "trialing", "cancellation_requested"].includes(
+    membershipStatusValue
+  );
+  const cancelledStatus = ["cancelled", "canceled"].includes(membershipStatusValue);
 
+  // Same access rules as the server booking page.
+  const hasTimedMembershipAccess =
+    (isWeekly && (activeStatus || (cancelledStatus && hasFutureExpiry))) ||
+    (isFixedDurationPlan && activeStatus && hasFutureExpiry);
+
+  const activePackageCredits = packageCredits.filter(
+    (credit) =>
+      credit.status === "active" &&
+      Number(credit.remaining_sessions ?? 0) > 0
+  );
+
+  const totalRemainingSessions = activePackageCredits.reduce(
+    (sum, credit) => sum + Number(credit.remaining_sessions ?? 0),
+    0
+  );
+
+  const hasPackageAccess = totalRemainingSessions > 0;
+  const isPackageMember = !isAffiliate && hasPackageAccess && !hasTimedMembershipAccess;
+  const isMember =
+    !isAffiliate && !isPaused && (hasTimedMembershipAccess || hasPackageAccess);
+
+  const packagePlanLabel = [...new Set(activePackageCredits.map((credit) =>
+    credit.plan === "pack5" ? "5 Pack" :
+    credit.plan === "pack10" ? "10 Pack" : credit.plan || "Session package"
+  ))].join(" + ") || "Session package";
 
   const displayName =
     fullName.trim() || (email !== "—" ? email.split("@")[0] : "") || "there";
 
-const isWeekly = membershipPlan === "weekly";
-const isPass7 = membershipPlan === "pass7";
-const isMonthly = membershipPlan === "monthly";
+  const planLabel = membershipPlan === "secret_weekly_15"
+    ? "$15 p/w Unlimited"
+    : isWeekly
+    ? "$20 p/w Unlimited"
+    : isPass7
+    ? "7-Day Pass (Unlimited)"
+    : isGiftWeekly
+    ? "Gifted Weekly Unlimited"
+    : membershipPlan === "gift_monthly"
+    ? "Gifted Monthly Unlimited"
+    : isMonthly
+    ? "$55 Monthly Unlimited"
+    : "—";
 
-const planLabel = isWeekly
-  ? "$20 p/w Unlimited"
-  : isPass7
-  ? "7-Day Pass (Unlimited)"
-  : isMonthly
-  ? "$55 Monthly Unlimited"
-  : "—";
-
-const dateLabel = isWeekly ? "Next payment" : "Expiry date";
+  const dateLabel = isWeekly ? "Next payment" : "Expiry date";
   const dateValue = isWeekly
     ? fmtDate(profile?.stripe_current_period_end ?? null)
-    : fmtDate(profile?.membership_expires_at ?? null);
+    : fmtDate(membershipExpiry);
 
   const pauseUsed = profile?.membership_pause_weeks_used ?? 0;
   const pauseYear = profile?.membership_pause_year ?? new Date().getFullYear();
 
-  const membershipStatusUI = membershipStatusCopy(
-    profile?.membership_status,
-    profile?.membership_expires_at,
-    profile?.membership_paused_until
-  );
+  const membershipStatusUI = isPaused
+    ? { label: "Paused", helper: `Paused until ${fmtDate(profile?.membership_paused_until ?? null)}.` }
+    : isFixedDurationPlan && !hasFutureExpiry
+    ? { label: "Expired", helper: "Your unlimited pass has ended." }
+    : membershipStatusCopy(
+        profile?.membership_status,
+        membershipExpiry,
+        profile?.membership_paused_until
+      );
 
-  const membershipExpired =
-    !!profile?.membership_expires_at &&
-    new Date(profile.membership_expires_at).getTime() <= Date.now();
-
-    const isSingleAccount = !isAffiliate && (!isMember || membershipExpired);
-
-    const monthlyWeeksLeft =
-  isMonthly && profile?.membership_expires_at
-    ? Math.max(
-        0,
-        Math.ceil(
-          (new Date(profile.membership_expires_at).getTime() - Date.now()) /
-            (1000 * 60 * 60 * 24 * 7)
+  const monthlyWeeksLeft =
+    isMonthly && membershipExpiry
+      ? Math.max(
+          0,
+          Math.ceil(
+            (new Date(membershipExpiry).getTime() - now) /
+              (1000 * 60 * 60 * 24 * 7)
+          )
         )
-      )
-    : 0;
-
-  const membershipStatusValue = String(profile?.membership_status ?? "").toLowerCase();
+      : 0;
 
   const nowKey = getBrisbaneNowKey();
 
@@ -653,15 +692,6 @@ const dateLabel = isWeekly ? "Next payment" : "Expiry date";
       const bKey = getBookingStartKey(b) ?? "";
       return bKey.localeCompare(aKey);
     });
-
-    const activePackageCredits = packageCredits.filter(
-  (credit) => String(credit.status ?? "").toLowerCase() === "active"
-);
-
-const totalRemainingSessions = activePackageCredits.reduce(
-  (sum, credit) => sum + Number(credit.remaining_sessions ?? 0),
-  0
-);
 
   const enquiryHref = "/profile/enquiry?returnTo=%2Fprofile";
 
@@ -841,14 +871,19 @@ const totalRemainingSessions = activePackageCredits.reduce(
     window.location.href = "/";
   };
 
-  const bookHref = !isLoggedIn || isSingleAccount ? "/book/single" : "/book";
+  // Let the authenticated server page make the final eligibility decision.
+  const bookHref = isLoggedIn ? "/book" : "/book/single";
   const accountTypeLabel = isAffiliate
-  ? "Affiliate"
-  : isMonthly && !membershipExpired
-  ? "Non-recurring member"
-  : isMember && !membershipExpired
-  ? "Member"
-  : "Single booking";
+    ? "Affiliate"
+    : isPaused && (hasTimedPlan || hasPackageAccess)
+    ? "Paused member"
+    : isPackageMember
+    ? "Package member"
+    : isMember && isFixedDurationPlan
+    ? "Non-recurring member"
+    : isMember
+    ? "Member"
+    : "Single booking";
 
   return (
     <div className="min-h-screen bg-[#160d0a] text-[#fff7ec]">
@@ -1043,7 +1078,25 @@ const totalRemainingSessions = activePackageCredits.reduce(
                         </div>
                       </div>
                     </Card>
-                  ) : isMember ? (
+                  ) : isPackageMember ? (
+                    <Card>
+                      <div>
+                        <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#d8c6b4]/55">Membership</p>
+                        <h2 className="mt-2 text-2xl font-bold">Membership details</h2>
+                      </div>
+                      <div className="mt-6 rounded-3xl bg-[#1c120f]/35 p-4">
+                        <DetailRow label="Membership" value={packagePlanLabel} />
+                        <DetailRow label="Status" value={isPaused ? "Paused" : "Active"} />
+                        <DetailRow label="Sessions remaining" value={totalRemainingSessions} />
+                        <DetailRow label="Recurring subscription" value={isWeekly ? "See subscription settings" : "None"} />
+                      </div>
+                      <p className="mt-5 text-sm leading-relaxed text-[#d8c6b4]/75">
+                        {isPaused
+                          ? "Your booking access is currently paused."
+                          : "You can make member bookings while you have active recovery credits."}
+                      </p>
+                    </Card>
+                  ) : hasTimedPlan ? (
                     <Card>
                       <div>
                         <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#d8c6b4]/55">Membership</p>
@@ -1062,10 +1115,10 @@ const totalRemainingSessions = activePackageCredits.reduce(
   />
 ) : null}
 
-{!isMonthly ? (
+{isWeekly ? (
   <DetailRow label="Paused until" value={fmtDate(profile?.membership_paused_until ?? null)} />
 ) : null}
-                        {!isMonthly ? (
+                        {isWeekly ? (
   <DetailRow label={`Pause weeks used (${pauseYear})`} value={`${pauseUsed} / 6`} />
 ) : null}
                       </div>
@@ -1210,23 +1263,11 @@ const totalRemainingSessions = activePackageCredits.reduce(
                     <div className="mt-6 grid gap-3">
                       {isAffiliate ? (
                         <ActionButton href={enquiryHref} variant="neutral">Send us a message</ActionButton>
-                      ) : isMember ? (
-  isMonthly ? (
+                      ) : isWeekly ? (
     <>
-      <ActionButton href="/book" variant="primary">
-        Book recovery
-      </ActionButton>
-
-      <ActionButton href="/pricing-membership-and-packages" variant="warning">
-        Renew month now
-      </ActionButton>
-
-      <ActionButton href={enquiryHref} variant="neutral">
-        Send us a message
-      </ActionButton>
-    </>
-  ) : (
-    <>
+      {isMember ? (
+        <ActionButton href={bookHref} variant="primary">Book recovery</ActionButton>
+      ) : null}
       <ActionButton disabled={busy !== null} onClick={openCustomerPortal} variant="primary">
                             {busy === "portal" ? "Opening…" : "Update card details"}
                           </ActionButton>
@@ -1258,10 +1299,17 @@ const totalRemainingSessions = activePackageCredits.reduce(
                           )}
 
                         </>
-  )
+                      ) : isPackageMember || hasTimedPlan ? (
+                        <>
+                          <ActionButton href={bookHref} variant="primary">Book recovery</ActionButton>
+                          <ActionButton href="/pricing-membership-and-packages" variant="warning">
+                            {isPackageMember ? "Purchase more recovery credits" : "Renew or purchase a package"}
+                          </ActionButton>
+                          <ActionButton href={enquiryHref} variant="neutral">Send us a message</ActionButton>
+                        </>
                       ) : (
                         <>
-                          <ActionButton href="/book/single" variant="primary">Book another session</ActionButton>
+                          <ActionButton href={bookHref} variant="primary">Book another session</ActionButton>
                           <ActionButton href="/pricing-membership-and-packages" variant="warning">Become a member or purchase a package</ActionButton>
                           <ActionButton href={enquiryHref} variant="neutral">Send us a message</ActionButton>
                         </>
