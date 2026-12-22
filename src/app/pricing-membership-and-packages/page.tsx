@@ -5,6 +5,7 @@ import { createBrowserClient } from "@supabase/ssr";
 import MembershipPerks from "@/components/MembershipPerks";
 
 type Plan = "weekly" | "pass7" | "pack5" | "pack10" | "monthly" | null;
+type GiftDelivery = "recipient" | "purchaser";
 
 export default function SignupPage() {
   const supabase = useMemo(
@@ -20,10 +21,12 @@ export default function SignupPage() {
 
   const [recipientType, setRecipientType] = useState<"self" | "gift">("self");
 
-const [giftEmail, setGiftEmail] = useState("");
-const [giftName, setGiftName] = useState("");
-const [giftMessage, setGiftMessage] = useState("");
-const [giftPhone, setGiftPhone] = useState("");
+  const [buyerEmail, setBuyerEmail] = useState("");
+  const [giftDelivery, setGiftDelivery] = useState<GiftDelivery>("recipient");
+  const [giftEmail, setGiftEmail] = useState("");
+  const [giftName, setGiftName] = useState("");
+  const [giftMessage, setGiftMessage] = useState("");
+  const [giftPhone, setGiftPhone] = useState("");
 
   const accountSectionRef = useRef<HTMLDivElement | null>(null);
   const waiverSectionRef = useRef<HTMLDivElement | null>(null);
@@ -59,6 +62,7 @@ const [giftPhone, setGiftPhone] = useState("");
         if (session?.user) {
           setAccountCreated(true);
           setEmail(session.user.email ?? "");
+          setBuyerEmail((current) => current || (session.user.email ?? ""));
 
           const { data: profile } = await supabase
             .from("profiles")
@@ -84,6 +88,10 @@ const [giftPhone, setGiftPhone] = useState("");
     };
   }, [supabase]);
 
+  function validateEmail(value: string) {
+    return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim());
+  }
+
   function validatePhone(value: string) {
     return /^04\d{8}$/.test(value);
   }
@@ -105,22 +113,35 @@ const [giftPhone, setGiftPhone] = useState("");
     });
   }
 
+  function handleRecipientTypeChange(type: "self" | "gift") {
+    setRecipientType(type);
+    setError("");
+
+    // The ongoing weekly membership is separate from the one-off gift packages.
+    if (type === "gift" && selectedPlan === "weekly") {
+      setSelectedPlan(null);
+    }
+  }
+
   function handlePlanSelect(plan: Plan) {
+    const nextRecipientType = plan === "weekly" ? "self" : recipientType;
+
     setSelectedPlan(plan);
+    setRecipientType(nextRecipientType);
     setError("");
 
     setTimeout(() => {
-  if (recipientType === "gift") {
-    scrollToRef(giftSectionRef);
-    return;
-  }
+      if (nextRecipientType === "gift") {
+        scrollToRef(giftSectionRef);
+        return;
+      }
 
-  if (accountCreated) {
-    scrollToRef(waiverSectionRef);
-  } else {
-    scrollToRef(accountSectionRef);
-  }
-}, 150);
+      if (accountCreated) {
+        scrollToRef(waiverSectionRef);
+      } else {
+        scrollToRef(accountSectionRef);
+      }
+    }, 150);
   }
 
   async function handleSignup(e: React.FormEvent<HTMLFormElement>) {
@@ -216,11 +237,21 @@ const [giftPhone, setGiftPhone] = useState("");
     }
 
     if (recipientType === "gift") {
-  if (!giftName.trim() || !giftEmail.trim() || !giftPhone.trim()) {
-    setError("Please enter the recipient name, email and phone number.");
-    return;
-  }
-}
+      if (!validateEmail(buyerEmail)) {
+        setError("Please enter a valid email address for your receipt.");
+        return;
+      }
+
+      if (!giftName.trim() || !giftEmail.trim() || !giftPhone.trim()) {
+        setError("Please enter the recipient name, email and phone number.");
+        return;
+      }
+
+      if (!validateEmail(giftEmail)) {
+        setError("Please enter a valid recipient email address.");
+        return;
+      }
+    }
 
     if (recipientType === "self" && !waiverAccepted) {
       setError("Please confirm you have read the health waiver.");
@@ -232,22 +263,28 @@ const [giftPhone, setGiftPhone] = useState("");
 
     try {
       const endpoint =
-  recipientType === "gift"
-    ? "/api/stripe/membership/gift-checkout"
-    : "/api/stripe/membership/checkout";
+        recipientType === "gift"
+          ? "/api/stripe/membership/gift-checkout"
+          : "/api/stripe/membership/checkout";
 
-const res = await fetch(endpoint, {
-  method: "POST",
-  headers: { "Content-Type": "application/json" },
-  body: JSON.stringify({
-  plan: selectedPlan,
-  recipientType,
-  giftEmail,
-  giftName,
-  giftPhone,
-  giftMessage,
-}),
-});
+      const res = await fetch(endpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          plan: selectedPlan,
+          recipientType,
+          giftEmail: giftEmail.trim().toLowerCase(),
+          giftName: giftName.trim(),
+          giftPhone: giftPhone.trim(),
+          giftMessage: giftMessage.trim(),
+          ...(recipientType === "gift"
+            ? {
+                buyerEmail: buyerEmail.trim().toLowerCase(),
+                giftDelivery,
+              }
+            : {}),
+        }),
+      });
 
       const json = await res.json().catch(() => null);
 
@@ -272,9 +309,9 @@ const res = await fetch(endpoint, {
   }
 
   const showAccountSection =
-    !!selectedPlan && !checkingSession && !accountCreated;
+    recipientType === "self" && !!selectedPlan && !checkingSession && !accountCreated;
   const showWaiverSection =
-    !!selectedPlan && !checkingSession && accountCreated;
+    recipientType === "self" && !!selectedPlan && !checkingSession && accountCreated;
 
   return (
   <>
@@ -337,7 +374,7 @@ const res = await fetch(endpoint, {
       <div className="inline-flex rounded-2xl border border-white/10 bg-black/20 p-1">
         <button
           type="button"
-          onClick={() => setRecipientType("self")}
+          onClick={() => handleRecipientTypeChange("self")}
           className={`rounded-xl px-5 py-2 text-sm transition ${
             recipientType === "self"
               ? "bg-white text-black"
@@ -349,7 +386,7 @@ const res = await fetch(endpoint, {
 
         <button
           type="button"
-          onClick={() => setRecipientType("gift")}
+          onClick={() => handleRecipientTypeChange("gift")}
           className={`rounded-xl px-5 py-2 text-sm transition ${
             recipientType === "gift"
               ? "bg-white text-black"
@@ -476,16 +513,38 @@ const res = await fetch(endpoint, {
       className="mx-auto mt-8 max-w-xl rounded-3xl border border-white/10 bg-white p-6 text-black shadow-2xl"
     >
       <h3 className="text-2xl font-semibold">
-        Who are you sending it to?
+        Make it a gift
       </h3>
 
-      <p className="mt-1 text-sm text-black/60">
-        We’ll email them a redemption link so they can claim it on their account.
-      </p>
-
       <div className="mt-5 space-y-4">
+        <div className="rounded-2xl border border-black/10 bg-black/[0.03] p-4">
+          <label htmlFor="buyer-email" className="text-sm font-semibold text-black/80">
+            Your email address
+          </label>
+          <input
+            id="buyer-email"
+            type="email"
+            autoComplete="email"
+            placeholder="Your email for the receipt"
+            value={buyerEmail}
+            onChange={(e) => setBuyerEmail(e.target.value)}
+            className="mt-2 w-full rounded-2xl border border-black/10 bg-white p-3 outline-none focus:border-black"
+          />
+          <p className="mt-2 text-xs text-black/60">
+            Your payment confirmation and receipt will be sent here, regardless of how you deliver the gift.
+          </p>
+        </div>
+
+        <div>
+          <h4 className="text-base font-semibold">Who is the gift for?</h4>
+          <p className="mt-1 text-sm text-black/60">
+            Enter the details of the person who will redeem the gift, even if you want the gift email sent to you.
+          </p>
+        </div>
+
         <input
           type="text"
+          aria-label="Recipient name"
           placeholder="Recipient name"
           value={giftName}
           onChange={(e) => setGiftName(e.target.value)}
@@ -494,6 +553,7 @@ const res = await fetch(endpoint, {
 
         <input
           type="email"
+          aria-label="Recipient email"
           placeholder="Recipient email"
           value={giftEmail}
           onChange={(e) => setGiftEmail(e.target.value)}
@@ -502,6 +562,7 @@ const res = await fetch(endpoint, {
 
         <input
           type="tel"
+          aria-label="Recipient phone"
           placeholder="Recipient phone"
           value={giftPhone}
           onChange={(e) => setGiftPhone(e.target.value)}
@@ -509,11 +570,12 @@ const res = await fetch(endpoint, {
         />
 
         <div>
-          <label className="text-sm font-semibold text-black/70">
-            Leave a note? optional
+          <label htmlFor="gift-message" className="text-sm font-semibold text-black/70">
+            Leave a note? Optional
           </label>
 
           <textarea
+            id="gift-message"
             placeholder="Example: Happy birthday — enjoy your recovery!"
             rows={3}
             value={giftMessage}
@@ -521,6 +583,52 @@ const res = await fetch(endpoint, {
             className="mt-2 w-full rounded-2xl border border-black/10 p-3 outline-none"
           />
         </div>
+
+        <fieldset className="space-y-3">
+          <legend className="mb-2 text-base font-semibold">How would you like to deliver the gift?</legend>
+
+          <label className={`flex cursor-pointer items-start gap-3 rounded-2xl border p-4 transition ${
+            giftDelivery === "recipient" ? "border-black bg-black/[0.03]" : "border-black/10"
+          }`}>
+            <input
+              type="radio"
+              name="gift-delivery"
+              value="recipient"
+              checked={giftDelivery === "recipient"}
+              onChange={() => setGiftDelivery("recipient")}
+              className="mt-1 h-4 w-4 shrink-0 accent-black"
+            />
+            <span>
+              <span className="block text-sm font-semibold">Send it directly to them now</span>
+              <span className="mt-1 block text-sm text-black/60">
+                We’ll email the gift and redemption link to the recipient after payment.
+              </span>
+            </span>
+          </label>
+
+          <label className={`flex cursor-pointer items-start gap-3 rounded-2xl border p-4 transition ${
+            giftDelivery === "purchaser" ? "border-black bg-black/[0.03]" : "border-black/10"
+          }`}>
+            <input
+              type="radio"
+              name="gift-delivery"
+              value="purchaser"
+              checked={giftDelivery === "purchaser"}
+              onChange={() => setGiftDelivery("purchaser")}
+              className="mt-1 h-4 w-4 shrink-0 accent-black"
+            />
+            <span>
+              <span className="block text-sm font-semibold">Want to send it to them later? Send it to yourself now!</span>
+              <span className="mt-1 block text-sm text-black/60">
+                We’ll email the gift and redemption link to your email address so you can forward it whenever you’re ready. We won’t email the recipient.
+              </span>
+            </span>
+          </label>
+        </fieldset>
+
+        {error && (
+          <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{error}</p>
+        )}
 
         <button
           type="button"
@@ -578,7 +686,7 @@ const res = await fetch(endpoint, {
 
 
 
-        {selectedPlan && accountCreated && !checkingSession ? (
+        {recipientType === "self" && selectedPlan && accountCreated && !checkingSession ? (
           <div className="mt-8 rounded-3xl border border-emerald-300/20 bg-emerald-500/10 p-5">
             <p className="font-semibold text-emerald-200">
               You’re already signed in.
@@ -730,8 +838,8 @@ const res = await fetch(endpoint, {
           </div>
         </div>
 
-        {error ? (
-          <p className="mt-6 text-center text-sm text-red-300">{error}</p>
+        {recipientType === "self" && error ? (
+          <p role="alert" className="mt-6 text-center text-sm text-red-300">{error}</p>
         ) : null}
       </div>
     </div>

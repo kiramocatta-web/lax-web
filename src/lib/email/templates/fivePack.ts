@@ -1,106 +1,223 @@
 export const fivePack = `<!DOCTYPE html>
-<html>
-  <body style="margin:0;padding:0;background:#f0f1f5;font-family:Helvetica,Arial,sans-serif;">
-    <table width="100%" cellpadding="0" cellspacing="0" style="background:#f0f1f5;">
+<html lang="en" xmlns:v="urn:schemas-microsoft-com:vml"
+  xmlns:o="urn:schemas-microsoft-com:office:office">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="x-apple-disable-message-reformatting" />
+
+    <style>
+      body {
+        margin: 0;
+        padding: 0;
+      }
+
+      table {
+        mso-table-lspace: 0;
+        mso-table-rspace: 0;
+      }
+
+      @media only screen and (max-width: 600px) {
+        .email-container {
+          width: 100% !important;
+        }
+
+        .closing-text {
+          font-size: 17.4px !important;
+        }
+      }
+    </style>
+  </head>
+
+  <body style="margin:0;padding:0;background:#f0f1f5;font-family:Helvetica,Arial,sans-serif;-webkit-text-size-adjust:100%;">
+
+    <table width="100%" cellpadding="0" cellspacing="0" role="presentation" style="background:#f0f1f5;">
       <tr>
         <td align="center">
-          <table width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background:#ede9e2;">
 
-            <!-- Banner -->
+          <!--[if mso]>
+          <table width="600" align="center" cellpadding="0" cellspacing="0">
             <tr>
               <td>
+          <![endif]-->
+
+          <table
+            class="email-container"
+            width="100%"
+            cellpadding="0"
+            cellspacing="0"
+            role="presentation"
+            style="max-width:600px;background:#ede9e2;"
+          >
+
+            <!-- Canva Banner -->
+            <tr>
+              <td style="padding:24px 0 16px;">
                 <img
-                  src="https://www.laxnlounge.com.au/emails/5pack.png"
+                  src="https://yjnzdwxqkhizfeypr6oqlfaw3txbalo0_alnw_olssa.canva-cdn.email/0f31bea813467d2de0cb21f07f51d5d2.jpg"
                   width="600"
-                  style="display:block;width:100%;height:auto;"
-                  alt="LAX N LOUNGE"
+                  alt="LAX N LOUNGE — 5 Pack"
+                  style="display:block;width:100%;max-width:600px;height:auto;border:0;"
                 />
               </td>
             </tr>
 
-            <!-- Heading -->
+            <!-- Introduction -->
             <tr>
-              <td style="padding:40px 32px 12px;text-align:center;">
-                <h1 style="margin:0;font-size:34px;line-height:1.1;color:#2f2a24;">
-                  Your 5 Pack is Ready.
-                </h1>
-              </td>
-            </tr>
-
-            <!-- Subtext -->
-            <tr>
-              <td style="padding:0 32px 28px;text-align:center;">
-                <p style="margin:0;font-size:18px;line-height:1.7;color:#5a544d;">
-                  Five sessions. Less stress. More recovery.
+              <td style="padding:22px 24px 16px;text-align:center;">
+                <p style="
+                  margin:0;
+                  color:#323232;
+                  font-size:14.7px;
+                  line-height:22.4px;
+                ">
+                  Thank you for loving Lax so much, that you neeeeeded 5 sessions prepaid! (with a cheeky discount too)
                 </p>
               </td>
             </tr>
 
-            <!-- Main Card -->
+            <!-- Supporting Text -->
             <tr>
-              <td style="padding:0 24px 24px;">
-                <table width="100%" cellpadding="0" cellspacing="0"
-                  style="background:#31291d;border-radius:22px;border:1px solid #4a4034;">
-                  <tr>
-                    <td style="padding:28px;">
-                      <h2 style="margin:0 0 18px;font-size:26px;color:#ffffff;">
-                        What’s Included
-                      </h2>
-
-                      <p style="margin:0 0 14px;font-size:16px;line-height:1.7;color:#d8d2ca;">
-                        • 5 x one-hour recovery sessions
-                      </p>
-
-                      <p style="margin:0 0 14px;font-size:16px;line-height:1.7;color:#d8d2ca;">
-                        • Use anytime during opening hours
-                      </p>
-
-                      <p style="margin:0 0 14px;font-size:16px;line-height:1.7;color:#d8d2ca;">
-                        • Sauna, magnesium hot tub, ice bath & compression boots
-                      </p>
-
-                      <p style="margin:0;font-size:16px;line-height:1.7;color:#d8d2ca;">
-                        • Affordable recovery without ongoing payments
-                      </p>
-                    </td>
-                  </tr>
-                </table>
+              <td style="padding:0 24px 16px;text-align:center;">
+                <p style="
+                  margin:0;
+                  color:#323232;
+                  font-size:14.7px;
+                  line-height:22.4px;
+                ">
+                  Affordability and recovery never felt better.
+                </p>
               </td>
             </tr>
 
-            <!-- CTA -->
+            <!-- Booking Button -->
             <tr>
-              <td align="center" style="padding:8px 24px 38px;">
-                <a
+              <td align="center" style="padding:0 24px 16px;">
+
+                <!--[if mso]>
+                <v:roundrect
+                  xmlns:v="urn:schemas-microsoft-com:vml"
+                  xmlns:w="urn:schemas-microsoft-com:office:word"
                   href="https://www.laxnlounge.com.au/book"
-                  style="
-                    display:inline-block;
-                    background:#31291d;
+                  style="height:50px;width:197px;v-text-anchor:middle;"
+                  arcsize="12%"
+                  fillcolor="#31291d"
+                  strokecolor="#000000"
+                >
+                  <w:anchorlock/>
+                  <center style="
                     color:#ffffff;
-                    text-decoration:none;
-                    padding:16px 36px;
-                    border-radius:14px;
-                    font-size:18px;
+                    font-family:Arial,sans-serif;
+                    font-size:18.7px;
+                    font-style:italic;
                     font-weight:700;
+                  ">
+                    Book now!
+                  </center>
+                </v:roundrect>
+                <![endif]-->
+
+                <!--[if !mso]><!-->
+                <table
+                  width="197"
+                  cellpadding="0"
+                  cellspacing="0"
+                  role="presentation"
+                  style="width:197px;max-width:100%;"
+                >
+                  <tr>
+                    <td align="center" style="
+                      background:#31291d;
+                      border:1px solid #000000;
+                      border-radius:6px;
+                    ">
+                      <a
+                        href="https://www.laxnlounge.com.au/book"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        style="
+                          display:block;
+                          padding:11px 8px;
+                          color:#ffffff;
+                          text-decoration:none;
+                          font-family:Helvetica,Arial,sans-serif;
+                          font-size:18.7px;
+                          font-style:italic;
+                          font-weight:700;
+                          line-height:26.2px;
+                        "
+                      >
+                        Book now!
+                      </a>
+                    </td>
+                  </tr>
+                </table>
+                <!--<![endif]-->
+
+              </td>
+            </tr>
+
+            <!-- Closing Message -->
+            <tr>
+              <td style="padding:28px 24px 44px;text-align:center;">
+                <p
+                  class="closing-text"
+                  style="
+                    margin:0;
+                    color:#323232;
+                    font-size:18.7px;
+                    line-height:1.4;
                   "
                 >
-                  Book Your Recovery
-                </a>
+                  We can’t wait to continue to support you and your recovery!
+                </p>
               </td>
             </tr>
 
             <!-- Footer -->
             <tr>
-              <td style="padding:26px 24px;background:#323232;text-align:center;">
-                <p style="margin:0;color:#ede9e2;font-size:14px;line-height:1.7;">
-                  88 Cook Street, Northgate QLD
-                  <br />
-                  © LAX N LOUNGE
+              <td style="padding:25px 24px;background:#323232;text-align:center;">
+
+                <table
+                  width="100%"
+                  cellpadding="0"
+                  cellspacing="0"
+                  role="presentation"
+                  align="center"
+                  style="max-width:498px;"
+                >
+                  <tr>
+                    <td height="1" style="
+                      height:1px;
+                      background:#ede9e2;
+                      font-size:0;
+                      line-height:1px;
+                    ">&nbsp;</td>
+                  </tr>
+                </table>
+
+                <p style="
+                  margin:16px 0 0;
+                  color:#ede9e2;
+                  font-size:14.7px;
+                  line-height:18.6px;
+                ">
+                  88 Cook Street, Northgate, QLD
+                  <br /><br />
+                  © Lax N Lounge
                 </p>
+
               </td>
             </tr>
 
           </table>
+
+          <!--[if mso]>
+              </td>
+            </tr>
+          </table>
+          <![endif]-->
+
         </td>
       </tr>
     </table>
