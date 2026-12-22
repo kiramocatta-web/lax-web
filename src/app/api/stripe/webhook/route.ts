@@ -365,7 +365,7 @@ async function updateProfileByStripeIds(
 async function handleSingleBookingCheckout(session: Stripe.Checkout.Session) {
   const md = session.metadata ?? {};
 
-  if (String(md.booking_type ?? "").toLowerCase() !== "single") return;
+  if (String(md.booking_type ?? "").toLowerCase() !== "single") return false;
 
   const booking_date = md.booking_date;
   const start_minute = Number(md.start_minute);
@@ -403,13 +403,17 @@ async function handleSingleBookingCheckout(session: Stripe.Checkout.Session) {
   const end_time =
     md.end_time || addMinutesToTimeString(start_minute, duration_minutes);
 
-  const { data: existing } = await supabaseAdmin
+  const { data: existing, error: existingErr } = await supabaseAdmin
     .from("bookings")
     .select("id")
     .eq("stripe_checkout_session_id", session.id)
     .maybeSingle();
 
-  if (existing) return;
+  if (existingErr) {
+    throw new Error(existingErr.message);
+  }
+
+  if (existing) return false;
 
   const insertPayload = {
     booking_type: "single",
@@ -507,6 +511,8 @@ Total: ${
   } catch (e) {
     console.warn("sendAdminBookingNotification failed:", e);
   }
+
+  return true;
 }
 
 export async function POST(req: Request) {
@@ -547,6 +553,36 @@ export async function POST(req: Request) {
       const expanded = await stripe.checkout.sessions.retrieve(session.id, {
         expand: ["customer", "subscription", "payment_intent"],
       });
+
+      // Finalise casual bookings before any generic purchase notifications.
+      const isSingleBooking =
+        expanded.mode === "payment" &&
+        String(expanded.metadata?.booking_type ?? "").toLowerCase() === "single";
+
+      if (isSingleBooking) {
+        try {
+          const newlyInserted = await handleSingleBookingCheckout(expanded);
+
+          // A replay of a session we already saved must not award affiliate credit again.
+          if (newlyInserted && affiliateUserId) {
+            await applyAffiliateCredit(
+              affiliateUserId,
+              Number(expanded.metadata?.people_count ?? 1),
+              expanded.metadata?.discount_code ||
+                expanded.metadata?.affiliate_code ||
+                null
+            );
+          }
+
+          return NextResponse.json({ received: true });
+        } catch (singleErr: any) {
+          console.error("single booking webhook finalisation failed:", singleErr);
+          return NextResponse.json(
+            { error: singleErr?.message || "Single booking finalisation failed" },
+            { status: 500 }
+          );
+        }
+      }
 
       const customerId =
         typeof expanded.customer === "string"
@@ -824,22 +860,6 @@ if (customerEmail && isWeeklyMembership) {
         }
       }
 
-      const isSingleBooking =
-        expanded.mode === "payment" &&
-        String(expanded.metadata?.booking_type ?? "").toLowerCase() === "single";
-
-      if (isSingleBooking) {
-        try {
-          await handleSingleBookingCheckout(expanded);
-        } catch (singleErr: any) {
-          console.error("single booking webhook finalisation failed:", singleErr);
-          return NextResponse.json(
-            { error: singleErr?.message || "Single booking finalisation failed" },
-            { status: 500 }
-          );
-        }
-      }
-
       if (affiliateUserId) {
   const peopleCount = Number(expanded.metadata?.people_count ?? 1);
 
@@ -855,9 +875,7 @@ if (customerEmail && isWeeklyMembership) {
   );
 }
 
-      if (!isSingleBooking) {
-        await sendAdminBookingEmail(expanded);
-      }
+      await sendAdminBookingEmail(expanded);
 
       return NextResponse.json({ received: true });
     }

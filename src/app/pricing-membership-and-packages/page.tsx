@@ -288,7 +288,7 @@ const res = await fetch(endpoint, {
         <div className="mx-auto max-w-4xl pt-8 sm:pt-14">
           <div className="pb-10 text-center">
             <h1 className="mt-4 text-4xl sm:text-5xl font-semibold tracking-tight">
-              Pricing, Membership & Packages
+              Pricing, Membership, Gifts & Packages
             </h1>
 
       <p className="mt-5 text-base sm:text-lg text-white/70">

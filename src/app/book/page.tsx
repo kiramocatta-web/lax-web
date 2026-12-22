@@ -79,29 +79,22 @@ export default async function BookPage() {
     );
 
   // Check package credit eligibility
-  const { data: packages, error: packageError } = await supabase
-    .from("package_credits")
-    .select("id,plan,remaining_sessions,status,expires_at")
-    .eq("user_id", user.id)
-    .eq("status", "active")
-    .in("plan", ["pack5", "pack10"])
-    .gt("remaining_sessions", 0);
+const { data: packages, error: packageError } = await supabase
+  .from("package_credits")
+  .select("id,remaining_sessions")
+  .eq("user_id", user.id)
+  .eq("status", "active")
+  .gt("remaining_sessions", 0);
 
-  if (packageError) {
-    console.error("Package eligibility error:", packageError);
-  }
+if (packageError) {
+  console.error("Package eligibility error:", packageError);
+}
 
-  const hasPackageAccess =
-    !packageError &&
-    (packages ?? []).some((pkg) => {
-      return (
-        pkg.remaining_sessions > 0 &&
-        (
-          !pkg.expires_at ||
-          isFutureDate(pkg.expires_at)
-        )
-      );
-    });
+const hasPackageAccess =
+  !packageError &&
+  (packages ?? []).some(
+    (pkg) => Number(pkg.remaining_sessions) > 0
+  );
 
   // Valid unlimited membership
   if (hasMembershipAccess) {
